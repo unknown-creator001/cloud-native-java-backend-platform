@@ -23,9 +23,8 @@ class PlatformService {
     }
     Release release(){return new Release(release,environment);}
     WorkResponse validate(WorkRequest request){
-        // The same valid request produces the same result on any replica. This does not persist a job.
-        metrics.counter("platform.work.validated").increment();
-        return new WorkResponse(request.reference().strip(),request.units(),"ACCEPTABLE");
+        // TODO: Return deterministic validation result and record a metric without storing state in the instance.
+        throw new UnsupportedOperationException("TODO implementation");
     }
 }
 
