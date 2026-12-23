@@ -1,0 +1,6 @@
+target
+.git
+.env
+infra
+k8s
+*.log

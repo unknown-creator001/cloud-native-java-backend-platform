@@ -1,0 +1,27 @@
+name: Verify reference
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress verify
+      - run: docker build -t java-platform:local .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: java-learning
+      - run: bash scripts/kind-smoke.sh
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=infra init -backend=false && terraform -chdir=infra validate

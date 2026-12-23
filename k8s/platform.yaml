@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: java-learning
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: java-platform-config
+  namespace: java-learning
+data:
+  APP_ENVIRONMENT: kubernetes
+  APP_RELEASE: local-dev
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: java-platform
+  namespace: java-learning
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: java-platform
+  template:
+    metadata:
+      labels:
+        app: java-platform
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: java-platform:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: java-platform-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            periodSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: java-platform
+  namespace: java-learning
+spec:
+  selector:
+    app: java-platform
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
